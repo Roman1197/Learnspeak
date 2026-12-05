@@ -92,6 +92,12 @@ android {
         }
     }
 
+    lint {
+        // Lint's lifecycle detector crashes on this Kotlin version; it doesn't affect the app.
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
