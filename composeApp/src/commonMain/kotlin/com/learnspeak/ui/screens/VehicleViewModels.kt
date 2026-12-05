@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.learnspeak.audio.HebrewAudioPlayer
 import com.learnspeak.audio.VoiceMeter
+import com.learnspeak.audio.awaitQuiet
 import com.learnspeak.data.ProgressRepository
 import com.learnspeak.data.SpeechData
 import com.learnspeak.data.SpeechItem
@@ -18,16 +19,6 @@ import kotlinx.coroutines.launch
 import kotlin.time.TimeSource
 
 private val PRAISE = listOf("יוֹפִי!", "כָּל הַכָּבוֹד!", "מְצֻיָּן!", "וָאוּ!", "אַלּוּף!")
-
-/** Waits until the app has finished talking, so its own voice isn't mistaken for the child's. */
-private suspend fun HebrewAudioPlayer.awaitQuiet(maxMillis: Long = 8000) {
-    delay(350) // give the speech engine a moment to start
-    var waited = 0L
-    while (isSpeaking() && waited < maxMillis) {
-        delay(100)
-        waited += 100
-    }
-}
 
 // ---------------------------------------------------------------- Sound Garage
 

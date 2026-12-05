@@ -223,9 +223,10 @@ fun ParentGateScreen(onBack: () -> Unit, onPassed: () -> Unit) {
 /** Parent dashboard: progress overview and settings. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ParentZoneScreen(onBack: () -> Unit) {
+fun ParentZoneScreen(onBack: () -> Unit, onWords: () -> Unit, onMoreGames: () -> Unit) {
     val s = LocalStrings.current
     val vm = koinViewModel<ParentViewModel>()
+    val practiceVm = koinViewModel<PracticeParentViewModel>()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
     var confirmReset by remember { mutableStateOf(false) }
@@ -240,6 +241,13 @@ fun ParentZoneScreen(onBack: () -> Unit) {
                 StatCard("🔤", "${progress.practicedLetters.size}/${SampleData.letters.size}", s.lettersPracticed, Modifier.weight(1f))
                 StatCard("📚", "${progress.practicedWords.size}/${SampleData.words.size}", s.wordsPracticed, Modifier.weight(1f))
             }
+
+            PracticeSettingsSection(practiceVm)
+            PracticeProgressSection(practiceVm)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                KidButton("🎙️ ${s.wordsAndRecordings}", onWords, color = KidColors.Grape, modifier = Modifier.weight(1f))
+            }
+            KidButton("🎮 ${s.moreGames}", onMoreGames, color = KidColors.Ocean, modifier = Modifier.fillMaxWidth())
 
             Section(s.lettersPracticed) {
                 Rtl {
@@ -292,7 +300,7 @@ fun ParentZoneScreen(onBack: () -> Unit) {
                 if (confirmReset) s.resetConfirm else s.resetProgress,
                 onClick = {
                     if (confirmReset) {
-                        vm.resetProgress(); confirmReset = false
+                        vm.resetProgress(); practiceVm.resetPracticeProgress(); confirmReset = false
                     } else confirmReset = true
                 },
                 color = KidColors.Coral,
@@ -314,7 +322,7 @@ private fun StatCard(emoji: String, value: String, label: String, modifier: Modi
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+internal fun Section(title: String, content: @Composable () -> Unit) {
     Surface(color = Color.White, shape = RoundedCornerShape(20.dp), shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = KidColors.Ink)
@@ -324,7 +332,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
     BouncyCard(if (selected) KidColors.Ocean else Color(0xFFE3E6EE), onClick, shape = RoundedCornerShape(50)) {
         Text(
             label,
@@ -332,5 +340,21 @@ private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
             color = if (selected) Color.White else KidColors.Ink,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
+    }
+}
+
+/** Earlier games, kept for later stages (reached from the Parent Zone so toddlers stay in the main game). */
+@Composable
+fun MoreGamesScreen(onBack: () -> Unit, onVehicleWorld: () -> Unit, onLetters: () -> Unit) {
+    val s = LocalStrings.current
+    KidScaffold(s.moreGames, stars = 0, onBack = onBack) {
+        Column(
+            Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            KidButton("🚚 ${s.vehicleWorld}", onVehicleWorld, color = KidColors.Coral, modifier = Modifier.fillMaxWidth())
+            KidButton("🔤 ${s.forOlderKids}", onLetters, color = KidColors.Grape, modifier = Modifier.fillMaxWidth())
+        }
     }
 }

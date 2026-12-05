@@ -15,6 +15,7 @@ import platform.AVFAudio.AVSpeechUtterance
 import platform.AVFAudio.AVSpeechUtteranceDefaultSpeechRate
 import platform.AVFAudio.setActive
 import platform.Foundation.NSData
+import platform.Foundation.NSURL
 import platform.Foundation.create
 
 /** iOS player: AVAudioPlayer for bundled clips, AVSpeechSynthesizer (he-IL) as the fallback. */
@@ -23,6 +24,7 @@ class IosHebrewAudioPlayer : BaseHebrewAudioPlayer() {
 
     private val synthesizer = AVSpeechSynthesizer()
     private var audioPlayer: AVAudioPlayer? = null
+    private var rate = 0.85f
 
     init {
         val session = AVAudioSession.sharedInstance()
@@ -35,9 +37,22 @@ class IosHebrewAudioPlayer : BaseHebrewAudioPlayer() {
         synthesizer.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
         val utterance = AVSpeechUtterance(string = text)
         utterance.voice = AVSpeechSynthesisVoice.voiceWithLanguage("he-IL")
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.85f
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * rate
         utterance.pitchMultiplier = 1.1f
         synthesizer.speakUtterance(utterance)
+    }
+
+    override fun setSpeechRate(rate: Float) {
+        this.rate = rate
+    }
+
+    override fun playFile(path: String) {
+        synthesizer.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
+        audioPlayer?.stop()
+        audioPlayer = AVAudioPlayer(contentsOfURL = NSURL.fileURLWithPath(path), error = null).also {
+            it.prepareToPlay()
+            it.play()
+        }
     }
 
     override fun playBytes(bytes: ByteArray) {

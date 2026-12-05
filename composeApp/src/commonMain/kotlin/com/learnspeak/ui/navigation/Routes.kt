@@ -17,3 +17,8 @@ import kotlinx.serialization.Serializable
 @Serializable object SoundGarageRoute
 @Serializable object SayAndDriveRoute
 @Serializable object WhereIsItRoute
+@Serializable data class PracticeRoute(val level: String)
+@Serializable object FreePlayRoute
+@Serializable object WordsRoute
+@Serializable object MoreGamesRoute
+@Serializable object VehicleWorldRoute

@@ -4,18 +4,20 @@ A Hebrew speech game for young children who are just starting to talk (no readin
 set in a world of tractors and big vehicles. Built with **Kotlin Multiplatform** and
 **Compose Multiplatform** (Android + iOS from one codebase).
 
-## Vehicle World (main games)
+## Construction Site (main game, ages ~2–3)
 
-* 🚜🔊 **Sound Garage** — tap a vehicle or farm animal to hear its name and sound ("טְרַקְטוֹר... טוּק טוּק").
-* 🎤🚚 **Say & Drive** — the child hears a sound or first word and says it back; their voice drives the
-  truck / tractor / bus to the next stop (microphone level only — nothing is recorded). Any attempt counts.
-  A grown-up can tap 👍 instead. Packs: vehicle sounds, farm animal sounds, first words.
-* 👂🚒 **Where is it?** — listening game: "אֵיפֹה הַטְּרַקְטוֹר?" with 2, then 3 big pictures.
+Speech practice in a construction site — no reading needed. The phone says a syllable or word
+first, the child gets an unhurried turn (voice attempt or a tap), and a machine does something fun.
 
-Content lives in `data/SpeechData.kt`. Set `audioFile` on an item to use a real recording
-(for example in the therapist's own voice) instead of text-to-speech.
+* 🏗️ **Syllable Crane** – each syllable lifts the crate one floor.
+* 🚚 **Little Words Garage** – each short word tips a load of sand onto the pile.
+* 🚜 **Big Words Builder** – each syllable hooks a trailer to the tractor; the whole word drives it away.
+* 🦺 **Free Play** – tap any machine to hear its name, beat by beat.
+* 🔒 **Parent Zone** – wait time, speech speed, pause between syllables, voice or tap-only,
+  mic sensitivity, round size, word packs, custom words, **recording your own voice**, progress.
 
-The earlier reading games (letters, word builder, nikud) are still available under "Letters (older kids)".
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layout, the state machine and the storage schema.
+Earlier games (Vehicle World, letters for older kids) are under Parent Zone → More games.
 
 ## Install on an Android phone
 

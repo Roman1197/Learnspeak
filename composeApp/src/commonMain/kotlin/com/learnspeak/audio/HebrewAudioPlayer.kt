@@ -5,12 +5,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 
 /**
- * Speaks Hebrew to the child. Plays a bundled recording when one exists and otherwise
- * falls back to the device's Hebrew (he-IL) text-to-speech voice.
+ * Speaks Hebrew to the child, fully offline. Priority for any text:
+ *   1. a local recording made by the parent/therapist (see [VoiceRecorder]),
+ *   2. a bundled clip (composeResources/files/...),
+ *   3. the device's Hebrew (he-IL) text-to-speech voice.
  */
 interface HebrewAudioPlayer {
     /** Reads [text] aloud with text-to-speech. Text with nikud is pronounced more accurately. */
@@ -21,6 +24,15 @@ interface HebrewAudioPlayer {
      * or, when there is none or it can't be loaded, speaks [fallbackText].
      */
     fun play(fallbackText: String, clipPath: String? = null)
+
+    /** Plays an audio file from the device's private storage (a parent/therapist recording). */
+    fun playFile(path: String)
+
+    /** Plays a short generated sound effect (WAV bytes, see [SoundFx]). */
+    fun playEffect(wavBytes: ByteArray)
+
+    /** Text-to-speech speed; 1.0 is normal, lower is slower and clearer. */
+    fun setSpeechRate(rate: Float)
 
     fun stop()
 
@@ -35,6 +47,10 @@ abstract class BaseHebrewAudioPlayer : HebrewAudioPlayer {
 
     /** Platform playback of an encoded audio file (mp3/m4a/wav). */
     protected abstract fun playBytes(bytes: ByteArray)
+
+    override fun playEffect(wavBytes: ByteArray) {
+        runCatching { playBytes(wavBytes) }
+    }
 
     @OptIn(ExperimentalResourceApi::class)
     override fun play(fallbackText: String, clipPath: String?) {
@@ -51,5 +67,15 @@ abstract class BaseHebrewAudioPlayer : HebrewAudioPlayer {
                 speak(fallbackText)
             }
         }
+    }
+}
+
+/** Waits (suspending) until the player is quiet, so turns never overlap. */
+suspend fun HebrewAudioPlayer.awaitQuiet(maxMillis: Long = 8000) {
+    delay(350) // give the engine a moment to start
+    var waited = 0L
+    while (isSpeaking() && waited < maxMillis) {
+        delay(80)
+        waited += 80
     }
 }

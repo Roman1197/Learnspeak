@@ -45,6 +45,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -124,6 +126,8 @@ fun KidScaffold(
     stars: Int,
     onBack: (() -> Unit)?,
     background: Color = KidColors.Sky,
+    /** Toddler-safe: the back button only works with a long press, so play isn't left by accident. */
+    holdToExit: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(Modifier.fillMaxSize().background(background).safeDrawingPadding()) {
@@ -133,10 +137,19 @@ fun KidScaffold(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onBack != null) {
-                    BouncyCard(KidColors.Cloud, onBack, Modifier.size(56.dp), CircleShape) {
-                        // The arrow points "back" in the current reading direction.
-                        val arrow = if (LocalLayoutDirection.current == LayoutDirection.Rtl) "➡️" else "⬅️"
-                        Text(arrow, fontSize = 26.sp)
+                    // The arrow points "back" in the current reading direction.
+                    val arrow = if (LocalLayoutDirection.current == LayoutDirection.Rtl) "➡️" else "⬅️"
+                    if (holdToExit) {
+                        Surface(
+                            color = KidColors.Cloud.copy(alpha = 0.7f), shape = CircleShape,
+                            modifier = Modifier.size(48.dp).pointerInput(onBack) {
+                                detectTapGestures(onLongPress = { onBack() })
+                            },
+                        ) { Box(contentAlignment = Alignment.Center) { Text("🏠", fontSize = 22.sp) } }
+                    } else {
+                        BouncyCard(KidColors.Cloud, onBack, Modifier.size(56.dp), CircleShape) {
+                            Text(arrow, fontSize = 26.sp)
+                        }
                     }
                     Spacer(Modifier.width(12.dp))
                 }

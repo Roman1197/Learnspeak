@@ -14,6 +14,7 @@ class AndroidHebrewAudioPlayer(private val context: Context) : BaseHebrewAudioPl
     private var ready = false
     private var pending: String? = null
     private var mediaPlayer: MediaPlayer? = null
+    private var rate = 0.85f
 
     private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
         if (status == TextToSpeech.SUCCESS) {
@@ -31,7 +32,7 @@ class AndroidHebrewAudioPlayer(private val context: Context) : BaseHebrewAudioPl
         for (locale in candidates) {
             val result = tts.setLanguage(locale)
             if (result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED) {
-                tts.setSpeechRate(0.85f) // a little slower for young listeners
+                tts.setSpeechRate(rate) // a little slower for young listeners
                 tts.setPitch(1.1f)
                 return true
             }
@@ -49,13 +50,22 @@ class AndroidHebrewAudioPlayer(private val context: Context) : BaseHebrewAudioPl
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "learnspeak-${text.hashCode()}")
     }
 
+    override fun setSpeechRate(rate: Float) {
+        this.rate = rate
+        if (ready) tts.setSpeechRate(rate)
+    }
+
     override fun playBytes(bytes: ByteArray) {
-        tts.stop()
-        releaseMediaPlayer()
         val file = File(context.cacheDir, "clip-${bytes.contentHashCode()}.audio")
         if (!file.exists()) file.writeBytes(bytes)
+        playFile(file.absolutePath)
+    }
+
+    override fun playFile(path: String) {
+        tts.stop()
+        releaseMediaPlayer()
         mediaPlayer = MediaPlayer().apply {
-            setDataSource(file.absolutePath)
+            setDataSource(path)
             setOnCompletionListener { it.release(); if (mediaPlayer === it) mediaPlayer = null }
             prepare()
             start()

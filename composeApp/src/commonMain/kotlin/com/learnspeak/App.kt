@@ -38,6 +38,17 @@ import com.learnspeak.ui.components.Mascot
 import com.learnspeak.ui.navigation.AlephBetRoute
 import com.learnspeak.ui.navigation.BubblePopRoute
 import com.learnspeak.ui.navigation.HomeRoute
+import com.learnspeak.ui.navigation.PracticeRoute
+import com.learnspeak.ui.navigation.FreePlayRoute
+import com.learnspeak.ui.navigation.WordsRoute
+import com.learnspeak.ui.navigation.MoreGamesRoute
+import com.learnspeak.ui.navigation.VehicleWorldRoute
+import com.learnspeak.practice.PracticeLevel
+import com.learnspeak.ui.screens.ConstructionHomeScreen
+import com.learnspeak.ui.screens.PracticeScreen
+import com.learnspeak.ui.screens.FreePlayScreen
+import com.learnspeak.ui.screens.WordsAndRecordingsScreen
+import com.learnspeak.ui.screens.MoreGamesScreen
 import com.learnspeak.ui.navigation.ReadingHomeRoute
 import com.learnspeak.ui.navigation.SayAndDriveRoute
 import com.learnspeak.ui.navigation.SoundGarageRoute
@@ -109,6 +120,27 @@ private fun AppNavHost(nav: NavHostController, stars: Int) {
     val home: () -> Unit = { nav.popBackStack(HomeRoute, inclusive = false) }
     NavHost(nav, startDestination = HomeRoute) {
         composable<HomeRoute> {
+            ConstructionHomeScreen(
+                stars = stars,
+                onLevel = { nav.navigate(PracticeRoute(it.name)) },
+                onFreePlay = { nav.navigate(FreePlayRoute) },
+                onStickers = { nav.navigate(StickersRoute) },
+                onParentZone = { nav.navigate(ParentGateRoute) },
+            )
+        }
+        composable<PracticeRoute> { entry ->
+            PracticeScreen(PracticeLevel.valueOf(entry.toRoute<PracticeRoute>().level), stars, onBack = back)
+        }
+        composable<FreePlayRoute> { FreePlayScreen(stars, onBack = back) }
+        composable<WordsRoute> { WordsAndRecordingsScreen(onBack = back) }
+        composable<MoreGamesRoute> {
+            MoreGamesScreen(
+                onBack = back,
+                onVehicleWorld = { nav.navigate(VehicleWorldRoute) },
+                onLetters = { nav.navigate(ReadingHomeRoute) },
+            )
+        }
+        composable<VehicleWorldRoute> {
             VehicleHomeScreen(
                 stars = stars,
                 onSoundGarage = { nav.navigate(SoundGarageRoute) },
@@ -155,7 +187,9 @@ private fun AppNavHost(nav: NavHostController, stars: Int) {
                 nav.navigate(ParentZoneRoute) { popUpTo(ParentGateRoute) { inclusive = true } }
             })
         }
-        composable<ParentZoneRoute> { ParentZoneScreen(onBack = back) }
+        composable<ParentZoneRoute> {
+            ParentZoneScreen(onBack = back, onWords = { nav.navigate(WordsRoute) }, onMoreGames = { nav.navigate(MoreGamesRoute) })
+        }
     }
 }
 
