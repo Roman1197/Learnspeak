@@ -1,0 +1,70 @@
+name: Build app
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK
+        run: ./gradlew :composeApp:assembleRelease --stacktrace
+
+      - name: Rename APK
+        run: cp composeApp/build/outputs/apk/release/composeApp-release.apk learnspeak.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: learnspeak-apk
+          path: learnspeak.apk
+
+      # Every successful push publishes a GitHub Release, so the newest APK is always at
+      # https://github.com/<owner>/learnspeak/releases/latest/download/learnspeak.apk
+      - name: Publish release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: LearnSpeak build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: learnspeak.apk
+          body: |
+            Android APK built from `${{ github.ref_name }}` at ${{ github.sha }}.
+            Download `learnspeak.apk` on your phone and open it to install.
+
+  ios:
+    name: iOS compile check
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Compile shared code for iOS
+        run: ./gradlew :composeApp:compileKotlinIosSimulatorArm64 --stacktrace
