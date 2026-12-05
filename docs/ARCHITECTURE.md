@@ -48,6 +48,21 @@ composeApp/src/
 * **Therapist's voice** – any syllable/word can be recorded in the Parent Zone; recordings replace
   text-to-speech wherever that exact text is modelled.
 
+## Answer checking (closest to the target)
+
+`PracticeSettings.answerCheck`:
+* `CLOSE_MATCH` (default) – Android 12+ on-device speech recognition (`AndroidSpeechListener`,
+  `SpeechRecognizer.createOnDeviceSpeechRecognizer`, he-IL; audio never leaves the phone). The guesses
+  are scored by `Pronunciation.score()` (0..1): a consonant-skeleton comparison that ignores vowel
+  letters, merges sound-alike letters and accepts repetitions, plus a plain-spelling comparison.
+  Thresholds: lenient 0.45 · medium 0.6 · strict 0.8. Examples: "טקטו" for טְרַקְטוֹר = 0.62,
+  "דלדל" for גַּלְגַּל (velar fronting) = 0.5, "בה" for מָה = 0.17.
+  A near miss → "כִּמְעַט! עוֹד פַּעַם:" + a slower model; after `maxTries` near misses the app models
+  "together" and moves on (`Response.TRIED`). No failure feedback, ever.
+* `ANY_SOUND` – voice-activity detection only. Used automatically when the phone has no on-device
+  Hebrew model (Parent Zone offers to download it on Android 13+). iOS currently uses this mode
+  (`IosSpeechListener` is a stub; next step: SFSpeechRecognizer with requiresOnDeviceRecognition).
+
 ## Practice state machine (`PracticeEngine`)
 
 ```

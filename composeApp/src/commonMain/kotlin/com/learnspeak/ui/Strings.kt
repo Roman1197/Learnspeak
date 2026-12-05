@@ -94,6 +94,17 @@ data class Strings(
     val recordHint: String,
     val noProgressYet: String,
     val seconds: (Int) -> String,
+    val answerCheck: String,
+    val anySound: String,
+    val closeMatch: String,
+    val strictnessLabel: String,
+    val lenient: String,
+    val strict: String,
+    val triesLabel: String,
+    val speechReady: String,
+    val speechMissing: String,
+    val downloadPack: String,
+    val heardLabel: String,
 )
 
 val HebrewStrings = Strings(
@@ -186,6 +197,17 @@ val HebrewStrings = Strings(
     recordHint = "הַקְלִיטוּ אֶת הַקּוֹל שֶׁלָּכֶם: לְחִיצָה עַל 🔴, אֲמִירַת הַהֲבָרָה, לְחִיצָה עַל ⏹",
     noProgressYet = "עוֹד לֹא תֻּרְגַּל",
     seconds = { n -> "$n שְׁנִיּוֹת" },
+    answerCheck = "בְּדִיקַת הַתְּשׁוּבָה",
+    anySound = "כָּל קוֹל מִתְקַבֵּל",
+    closeMatch = "קָרוֹב לַמִּלָּה",
+    strictnessLabel = "כַּמָּה קָרוֹב",
+    lenient = "גָּמִישׁ",
+    strict = "מְדֻיָּק",
+    triesLabel = "נִסְיוֹנוֹת לִפְנֵי עֶזְרָה",
+    speechReady = "✅ זִהוּי דִּבּוּר בְּעִבְרִית פּוֹעֵל בַּמַּכְשִׁיר (בְּלִי אִינְטֶרְנֶט)",
+    speechMissing = "⚠️ אֵין זִהוּי דִּבּוּר בְּעִבְרִית בַּמַּכְשִׁיר, לָכֵן כָּל קוֹל מִתְקַבֵּל. נַסּוּ לְהוֹרִיד חֲבִילַת עִבְרִית (אַנְדְּרוֹאִיד 13+)",
+    downloadPack = "הוֹרָדַת חֲבִילַת עִבְרִית",
+    heardLabel = "שָׁמַעְתִּי",
 )
 
 val EnglishStrings = Strings(
@@ -278,6 +300,17 @@ val EnglishStrings = Strings(
     recordHint = "Record your own voice: tap 🔴, say it, tap ⏹",
     noProgressYet = "Not practised yet",
     seconds = { n -> "$n s" },
+    answerCheck = "Answer checking",
+    anySound = "Any sound counts",
+    closeMatch = "Close to the target",
+    strictnessLabel = "How close",
+    lenient = "Lenient",
+    strict = "Strict",
+    triesLabel = "Tries before helping",
+    speechReady = "✅ On-device Hebrew speech recognition is ready (no internet)",
+    speechMissing = "⚠️ No on-device Hebrew recognition on this phone, so any sound counts. Try downloading the Hebrew pack (Android 13+)",
+    downloadPack = "Download Hebrew speech pack",
+    heardLabel = "Heard",
 )
 
 fun stringsFor(language: UiLanguage): Strings =

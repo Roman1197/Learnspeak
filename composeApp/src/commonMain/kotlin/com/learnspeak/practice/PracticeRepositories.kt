@@ -29,6 +29,14 @@ private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 @Serializable
 enum class InputMode { VOICE_AND_TAP, TAP_ONLY }
 
+/** How a spoken answer is judged. */
+@Serializable
+enum class AnswerCheck { ANY_SOUND, CLOSE_MATCH }
+
+/** How close (0..1, see Pronunciation.score) an answer must be in CLOSE_MATCH mode. */
+@Serializable
+enum class Strictness(val threshold: Float) { LENIENT(0.45f), MEDIUM(0.6f), STRICT(0.8f) }
+
 @Serializable
 enum class MicSensitivity(val threshold: Float) { LOW(0.25f), MEDIUM(0.15f), HIGH(0.08f) }
 
@@ -43,6 +51,11 @@ data class PracticeSettings(
     val syllablePauseMs: Int = 800,
     val inputMode: InputMode = InputMode.VOICE_AND_TAP,
     val micSensitivity: MicSensitivity = MicSensitivity.MEDIUM,
+    /** CLOSE_MATCH uses on-device speech recognition; falls back to ANY_SOUND where unavailable. */
+    val answerCheck: AnswerCheck = AnswerCheck.CLOSE_MATCH,
+    val strictness: Strictness = Strictness.LENIENT,
+    /** Near misses before the app helps ("together") and moves on. */
+    val maxTries: Int = 3,
     /** Targets per round. */
     val roundSize: Int = 5,
 )
@@ -63,7 +76,7 @@ class PracticeSettingsRepository(private val settings: Settings) {
 }
 
 /** How a turn was completed. All of them are successes — the split only helps the therapist. */
-enum class Response { VOICE, TAP, TOGETHER }
+enum class Response { VOICE, TAP, TOGETHER, TRIED }
 
 @Serializable
 data class TargetStats(
@@ -73,6 +86,12 @@ data class TargetStats(
     /** Turns where the app modelled it "together" after cues (no response needed). */
     val together: Int = 0,
     val completed: Int = 0,
+    /** Spoken answers that were close enough (CLOSE_MATCH mode). Subset of [voice]. */
+    val close: Int = 0,
+    /** Turns that ended after several near misses (the child tried, the app helped). */
+    val tried: Int = 0,
+    val bestScore: Float = 0f,
+    val lastHeard: String? = null,
 )
 
 @Serializable
@@ -94,8 +113,21 @@ class PracticeProgressRepository(private val settings: Settings) {
             Response.VOICE -> s.copy(turns = s.turns + 1, voice = s.voice + 1)
             Response.TAP -> s.copy(turns = s.turns + 1, tap = s.tap + 1)
             Response.TOGETHER -> s.copy(turns = s.turns + 1, together = s.together + 1)
+            Response.TRIED -> s.copy(turns = s.turns + 1, tried = s.tried + 1)
         }
         p.copy(perTarget = p.perTarget + (targetId to updated))
+    }
+
+    /** Records what the recogniser heard and how close it was. */
+    fun recordHeard(targetId: String, heard: String, score: Float, close: Boolean) = edit { p ->
+        val s = p.perTarget[targetId] ?: TargetStats()
+        p.copy(
+            perTarget = p.perTarget + (targetId to s.copy(
+                lastHeard = heard,
+                bestScore = maxOf(s.bestScore, score),
+                close = if (close) s.close + 1 else s.close,
+            ))
+        )
     }
 
     fun recordTargetCompleted(targetId: String) = edit { p ->

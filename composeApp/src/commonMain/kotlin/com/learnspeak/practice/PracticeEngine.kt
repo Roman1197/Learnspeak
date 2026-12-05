@@ -2,6 +2,7 @@ package com.learnspeak.practice
 
 import com.learnspeak.audio.HebrewAudioPlayer
 import com.learnspeak.audio.SoundFx
+import com.learnspeak.audio.SpeechListener
 import com.learnspeak.audio.VoiceMeter
 import com.learnspeak.audio.VoiceRecorder
 import com.learnspeak.audio.awaitQuiet
@@ -32,6 +33,15 @@ import kotlinx.coroutines.launch
  */
 enum class PracticePhase { IDLE, ARRIVING, MODELING, LISTENING, ACTING, ROUND_DONE }
 
+/** Outcome of one imitation window. */
+sealed interface ListenResult {
+    data class Responded(val response: Response) : ListenResult
+    /** The child spoke, but it wasn't close enough yet. */
+    data object NearMiss : ListenResult
+    /** No answer in the window. */
+    data object NoAnswer : ListenResult
+}
+
 data class PracticeState(
     val level: PracticeLevel,
     val phase: PracticePhase = PracticePhase.IDLE,
@@ -55,6 +65,13 @@ data class PracticeState(
     val turnsDone: Int = 0,
     val totalTurns: Int = 0,
     val lastResponse: Response? = null,
+    /** True when answers are checked with on-device speech recognition. */
+    val checking: Boolean = false,
+    /** What the recogniser heard last (shown small, for the grown-up). */
+    val lastHeard: String? = null,
+    /** How close the last answer was, 0..1. */
+    val lastScore: Float? = null,
+    val scorePulse: Int = 0,
     val celebrate: Int = 0,
     val starsEarned: Int = 0,
     val newSticker: String? = null,
@@ -68,6 +85,7 @@ class PracticeEngine(
     private val scope: CoroutineScope,
     private val audio: HebrewAudioPlayer,
     private val voice: VoiceMeter,
+    private val speech: SpeechListener,
     private val recorder: VoiceRecorder,
     private val curriculum: CurriculumRepository,
     private val settingsRepo: PracticeSettingsRepository,
@@ -79,6 +97,8 @@ class PracticeEngine(
 
     private var roundJob: Job? = null
     private var response: CompletableDeferred<Response>? = null
+    private var useRecognition = false
+    private var tappedDuringRecognition = false
     private val settings get() = settingsRepo.state.value
 
     fun start() {
@@ -88,16 +108,22 @@ class PracticeEngine(
             var mic = false
             if (!tapOnly) {
                 mic = runCatching { voice.requestPermission() }.getOrDefault(false)
-                if (mic) voice.start()
+                useRecognition = mic && settings.answerCheck == AnswerCheck.CLOSE_MATCH && speech.isAvailable()
+                if (mic && !useRecognition) voice.start()
             }
-            _state.update { it.copy(micActive = mic, tapOnly = tapOnly || !mic) }
+            _state.update { it.copy(micActive = mic, tapOnly = tapOnly || !mic, checking = useRecognition) }
             runRound()
         }
     }
 
     /** The child (or a grown-up) tapped the machine: counts as a turn while listening. */
     fun onTap() {
-        if (_state.value.phase == PracticePhase.LISTENING) response?.complete(Response.TAP)
+        if (_state.value.phase != PracticePhase.LISTENING) return
+        if (useRecognition) {
+            tappedDuringRecognition = true
+            speech.cancel()
+        }
+        response?.complete(Response.TAP)
     }
 
     /** Hear the current model again (tap on the picture). */
@@ -110,6 +136,7 @@ class PracticeEngine(
 
     fun stop() {
         roundJob?.cancel()
+        speech.cancel()
         audio.stop()
         voice.stop()
     }
@@ -146,21 +173,33 @@ class PracticeEngine(
         audio.speak(Praise.bigPraise.first())
     }
 
-    /** Model → listen, climbing the cue hierarchy until the child responds (or we say it together). */
+    /**
+     * Model → listen, climbing the cue hierarchy until the child responds (or we say it together).
+     * With answer checking on, a spoken answer that isn't close enough is a "near miss": the app says
+     * "כִּמְעַט!" and models again, slower. After [PracticeSettings.maxTries] near misses it helps
+     * ("together") and moves on — effort is always rewarded.
+     */
     private suspend fun practiceTurn(step: PracticeStep): Response {
         var cue = 0
+        var misses = 0
         while (true) {
-            _state.update { it.copy(cueLevel = cue) }
-            if (cue >= 3) {
+            _state.update { it.copy(cueLevel = cue, lastScore = null) }
+            if (cue >= 3 || misses >= settings.maxTries) {
                 _state.update { it.copy(phase = PracticePhase.MODELING) }
                 say(Praise.TOGETHER)
                 model(step, slow = true)
                 delay(settings.listenSeconds * 600L) // a moment to join in, no pressure
-                return Response.TOGETHER
+                return if (misses > 0) Response.TRIED else Response.TOGETHER
             }
-            model(step, slow = cue >= 1)
-            listen()?.let { return it }
-            cue++
+            model(step, slow = cue >= 1 || misses >= 1)
+            when (val result = listen(step)) {
+                is ListenResult.Responded -> return result.response
+                ListenResult.NearMiss -> {
+                    misses++
+                    if (misses < settings.maxTries) say(Praise.ALMOST)
+                }
+                ListenResult.NoAnswer -> cue++
+            }
         }
     }
 
@@ -193,7 +232,65 @@ class PracticeEngine(
      *  - once the child starts making sound, the app waits until they have *finished*
      *    (a short silence) before reacting, and the window is extended while they talk.
      */
-    private suspend fun listen(): Response? {
+    private suspend fun listen(step: PracticeStep): ListenResult {
+        if (useRecognition) {
+            val checked = listenWithRecognition(step)
+            if (checked != null) return checked
+            // Recognition not available after all: fall back to "any sound counts" from now on.
+            useRecognition = false
+            _state.update { it.copy(checking = false) }
+            voice.start()
+        }
+        return when (val r = listenForAnySound()) {
+            null -> ListenResult.NoAnswer
+            else -> ListenResult.Responded(r)
+        }
+    }
+
+    /**
+     * Listens with on-device speech recognition and scores the answer against [step].
+     * Returns null when recognition turns out to be unavailable.
+     */
+    private suspend fun listenWithRecognition(step: PracticeStep): ListenResult? {
+        val s = settings
+        tappedDuringRecognition = false
+        val deferred = CompletableDeferred<Response>()
+        response = deferred
+        _state.update { it.copy(phase = PracticePhase.LISTENING, listenProgress = 0f) }
+        delay(HANDOVER_MS)
+        val windowMs = s.listenSeconds * 1000L
+        var elapsed = 0L
+        val ticker = scope.launch {
+            while (true) {
+                delay(TICK)
+                elapsed += TICK
+                _state.update { it.copy(listenProgress = (elapsed / windowMs.toFloat()).coerceAtMost(1f)) }
+            }
+        }
+        try {
+            // The recogniser may stop early on silence; keep listening until the window is over.
+            while (elapsed < windowMs) {
+                val heard = speech.listen(windowMs - elapsed + 3000) { level ->
+                    _state.update { it.copy(voiceLevel = level) }
+                } ?: return null
+                if (tappedDuringRecognition || deferred.isCompleted) return ListenResult.Responded(Response.TAP)
+                if (heard.isEmpty()) continue
+                val score = Pronunciation.score(step.text, heard)
+                val close = score >= s.strictness.threshold
+                _state.value.target?.let { practiceProgress.recordHeard(it.id, heard.first(), score, close) }
+                _state.update { it.copy(lastHeard = heard.first(), lastScore = score, scorePulse = it.scorePulse + 1) }
+                return if (close) ListenResult.Responded(Response.VOICE) else ListenResult.NearMiss
+            }
+            return if (tappedDuringRecognition) ListenResult.Responded(Response.TAP) else ListenResult.NoAnswer
+        } finally {
+            ticker.cancel()
+            response = null
+            _state.update { it.copy(voiceLevel = 0f) }
+        }
+    }
+
+    /** "Any sound counts" listening (voice-activity detection). Null = no response. */
+    private suspend fun listenForAnySound(): Response? {
         val s = settings
         val deferred = CompletableDeferred<Response>()
         response = deferred
@@ -259,7 +356,7 @@ class PracticeEngine(
         audio.awaitQuiet(maxMillis = 1500)
         audio.setSpeechRate(settings.speechRate)
         val praise = when {
-            how == Response.TOGETHER -> Praise.GREAT_EFFORT
+            how == Response.TOGETHER || how == Response.TRIED -> Praise.GREAT_EFFORT
             isLastStep -> Praise.bigPraise.random()
             else -> Praise.smallPraise.random()
         }

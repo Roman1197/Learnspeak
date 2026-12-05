@@ -33,7 +33,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.learnspeak.practice.AnswerCheck
 import com.learnspeak.practice.InputMode
+import com.learnspeak.practice.Strictness
 import com.learnspeak.practice.MicSensitivity
 import com.learnspeak.practice.PracticeLevel
 import com.learnspeak.practice.PracticeTarget
@@ -81,6 +83,34 @@ internal fun PracticeSettingsSection(vm: PracticeParentViewModel) {
             }
         }
         if (settings.inputMode == InputMode.VOICE_AND_TAP) {
+            Label(s.answerCheck)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoiceChip("🎯 ${s.closeMatch}", settings.answerCheck == AnswerCheck.CLOSE_MATCH) {
+                    vm.updateSettings { it.copy(answerCheck = AnswerCheck.CLOSE_MATCH) }
+                }
+                ChoiceChip("🔊 ${s.anySound}", settings.answerCheck == AnswerCheck.ANY_SOUND) {
+                    vm.updateSettings { it.copy(answerCheck = AnswerCheck.ANY_SOUND) }
+                }
+            }
+            if (settings.answerCheck == AnswerCheck.CLOSE_MATCH) {
+                var available by remember { mutableStateOf(vm.speechCheckAvailable()) }
+                Text(if (available) s.speechReady else s.speechMissing, style = MaterialTheme.typography.bodyMedium, color = KidColors.Ink)
+                if (!available) {
+                    KidButton("⬇️ ${s.downloadPack}", { vm.downloadSpeechPack(); available = vm.speechCheckAvailable() }, color = KidColors.Ocean)
+                }
+                Label(s.strictnessLabel)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(Strictness.LENIENT to s.lenient, Strictness.MEDIUM to s.medium, Strictness.STRICT to s.strict).forEach { (v, label) ->
+                        ChoiceChip(label, settings.strictness == v) { vm.updateSettings { it.copy(strictness = v) } }
+                    }
+                }
+                Label(s.triesLabel)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(2, 3, 5).forEach { n ->
+                        ChoiceChip("$n", settings.maxTries == n) { vm.updateSettings { it.copy(maxTries = n) } }
+                    }
+                }
+            }
             Label(s.micSensitivity)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(MicSensitivity.LOW to s.low, MicSensitivity.MEDIUM to s.medium, MicSensitivity.HIGH to s.high).forEach { (m, label) ->
@@ -121,13 +151,17 @@ internal fun PracticeProgressSection(vm: PracticeParentViewModel) {
                 Rtl { HebrewText(target.word, style = MaterialTheme.typography.titleMedium, forceNikud = true) }
                 Spacer(Modifier.weight(1f))
                 Text(
-                    "🎤${stats.voice}  👆${stats.tap}  🤝${stats.together}",
+                    "🎯${stats.close}  🎤${stats.voice}  👆${stats.tap}  🤝${stats.together + stats.tried}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = KidColors.Ink,
                 )
             }
+            stats.lastHeard?.let { heard ->
+                Text("   ${s.heardLabel}: \"$heard\" · ${(stats.bestScore * 100).toInt()}%", style = MaterialTheme.typography.labelSmall,
+                    color = KidColors.Ink.copy(alpha = 0.7f))
+            }
         }
-        Text("🎤 ${s.byVoice} · 👆 ${s.byTap} · 🤝 ${s.together}", style = MaterialTheme.typography.labelSmall)
+        Text("🎯 ${s.closeMatch} · 🎤 ${s.byVoice} · 👆 ${s.byTap} · 🤝 ${s.together}", style = MaterialTheme.typography.labelSmall)
     }
 }
 

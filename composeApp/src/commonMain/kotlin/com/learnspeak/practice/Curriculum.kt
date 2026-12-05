@@ -120,6 +120,7 @@ object Praise {
     val smallPraise = listOf("יֵשׁ!", "יוֹפִי!", "נֶהְדָּר!", "כֵּן!")
     const val TOGETHER = "בּוֹאוּ נַגִּיד בְּיַחַד"
     const val AGAIN = "עוֹד פַּעַם!"
+    const val ALMOST = "כִּמְעַט! עוֹד פַּעַם:"
     const val GREAT_EFFORT = "אֵיזֶה נִסָּיוֹן יָפֶה!"
     const val ALL_TOGETHER_NOW = "וְעַכְשָׁו בְּיַחַד:"
 }

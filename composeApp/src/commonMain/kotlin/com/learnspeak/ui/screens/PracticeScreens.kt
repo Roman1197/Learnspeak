@@ -176,6 +176,7 @@ fun PracticeScreen(level: PracticeLevel, stars: Int, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize()) {
             RoundDots(state.turnsDone, state.totalTurns)
             TargetCard(state, onTap = vm::replay)
+            ClosenessBar(state)
             // The whole scene is one big tap target.
             Box(
                 Modifier.weight(1f).fillMaxWidth()
@@ -193,6 +194,30 @@ fun PracticeScreen(level: PracticeLevel, stars: Int, onBack: () -> Unit) {
         Celebration(state.celebrate)
         if (state.phase == PracticePhase.ROUND_DONE) {
             RoundComplete(state.starsEarned, state.newSticker, onPlayAgain = vm::playAgain, onHome = onBack)
+        }
+    }
+}
+
+/** After a checked answer: how close it was (stars) and, small, what was heard — for the grown-up. */
+@Composable
+private fun ClosenessBar(state: PracticeState) {
+    val score = state.lastScore ?: return
+    val s = LocalStrings.current
+    val stars = when {
+        score >= 0.8f -> 3
+        score >= 0.55f -> 2
+        score >= 0.3f -> 1
+        else -> 0
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("⭐".repeat(stars) + "☆".repeat(3 - stars), fontSize = 26.sp)
+        state.lastHeard?.let {
+            Spacer(Modifier.width(10.dp))
+            Text("${s.heardLabel}: \"$it\"", style = MaterialTheme.typography.labelMedium, color = KidColors.Ink.copy(alpha = 0.6f))
         }
     }
 }

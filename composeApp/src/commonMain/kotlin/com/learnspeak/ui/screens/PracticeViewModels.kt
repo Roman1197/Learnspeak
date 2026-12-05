@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.learnspeak.audio.HebrewAudioPlayer
 import com.learnspeak.audio.SoundFx
+import com.learnspeak.audio.SpeechListener
 import com.learnspeak.audio.VoiceMeter
 import com.learnspeak.audio.VoiceRecorder
 import com.learnspeak.audio.awaitQuiet
@@ -31,6 +32,7 @@ class PracticeViewModel(
     level: PracticeLevel,
     audio: HebrewAudioPlayer,
     voice: VoiceMeter,
+    speech: SpeechListener,
     recorder: VoiceRecorder,
     curriculum: CurriculumRepository,
     settings: PracticeSettingsRepository,
@@ -38,7 +40,7 @@ class PracticeViewModel(
     rewards: ProgressRepository,
 ) : ViewModel() {
     private val engine = PracticeEngine(
-        level, viewModelScope, audio, voice, recorder, curriculum, settings, practiceProgress, rewards,
+        level, viewModelScope, audio, voice, speech, recorder, curriculum, settings, practiceProgress, rewards,
     )
     val state: StateFlow<PracticeState> = engine.state
 
@@ -102,8 +104,13 @@ class PracticeParentViewModel(
     private val curriculum: CurriculumRepository,
     private val recorder: VoiceRecorder,
     private val audio: HebrewAudioPlayer,
+    private val speech: SpeechListener,
 ) : ViewModel() {
     val settings: StateFlow<PracticeSettings> = settingsRepo.state
+
+    /** Whether on-device Hebrew speech recognition works on this phone. */
+    fun speechCheckAvailable(): Boolean = speech.isAvailable()
+    fun downloadSpeechPack(): Boolean = speech.requestOfflinePack()
     val progress: StateFlow<PracticeProgress> = progressRepo.state
     val disabled: StateFlow<Set<String>> = curriculum.disabled
     val custom: StateFlow<List<PracticeTarget>> = curriculum.custom

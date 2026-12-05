@@ -44,7 +44,7 @@ val appModule = module {
     viewModelOf(::SayAndDriveViewModel)
     viewModelOf(::WhereIsItViewModel)
     viewModel { (letterId: String) -> LetterViewModel(letterId, get(), get()) }
-    viewModel { (level: PracticeLevel) -> PracticeViewModel(level, get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { (level: PracticeLevel) -> PracticeViewModel(level, get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModelOf(::FreePlayViewModel)
     viewModelOf(::PracticeParentViewModel)
     viewModel { (letterId: String) -> BubblePopViewModel(letterId, get(), get()) }
