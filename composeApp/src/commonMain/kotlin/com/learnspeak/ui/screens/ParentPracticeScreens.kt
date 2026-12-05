@@ -55,7 +55,7 @@ internal fun PracticeSettingsSection(vm: PracticeParentViewModel) {
     Section(s.practiceSettings) {
         Label(s.listenWindow)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(3, 4, 5, 7, 10).forEach { n ->
+            listOf(5, 8, 10, 15, 20).forEach { n ->
                 ChoiceChip(s.seconds(n), settings.listenSeconds == n) { vm.updateSettings { it.copy(listenSeconds = n) } }
             }
         }

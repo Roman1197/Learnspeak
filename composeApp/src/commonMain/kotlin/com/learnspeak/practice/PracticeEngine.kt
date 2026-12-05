@@ -133,6 +133,7 @@ class PracticeEngine(
                 val how = practiceTurn(step)
                 practiceProgress.recordTurn(target.id, how)
                 act(isLastStep = j == steps.lastIndex, how = how)
+                delay(PAUSE_BETWEEN_TURNS_MS)
             }
             practiceProgress.recordTargetCompleted(target.id)
             delay(500)
@@ -182,24 +183,58 @@ class PracticeEngine(
         _state.update { it.copy(activeBeat = null) }
     }
 
-    /** Waits for a voice attempt or a tap during the imitation window. Null = no response yet. */
+    /**
+     * The child's turn. Waits for a voice attempt or a tap during the imitation window.
+     * Null = no response yet.
+     *
+     * Turn-taking rules (so the app never talks over the child):
+     *  - a short quiet "hand-over" pause first, during which the mic only measures the room's noise;
+     *  - the voice threshold adapts to that noise (so echo / background sound doesn't count);
+     *  - once the child starts making sound, the app waits until they have *finished*
+     *    (a short silence) before reacting, and the window is extended while they talk.
+     */
     private suspend fun listen(): Response? {
         val s = settings
         val deferred = CompletableDeferred<Response>()
         response = deferred
         _state.update { it.copy(phase = PracticePhase.LISTENING, listenProgress = 0f) }
         val windowMs = s.listenSeconds * 1000L
+        val useVoice = _state.value.micActive && s.inputMode == InputMode.VOICE_AND_TAP
         var elapsed = 0L
         var voiced = 0L
-        val useVoice = _state.value.micActive && s.inputMode == InputMode.VOICE_AND_TAP
+        var heard = false
+        var silenceAfterVoice = 0L
+        var sinceFirstVoice = 0L
+        var noiseSum = 0f
+        var noiseSamples = 0
         try {
-            while (elapsed < windowMs && !deferred.isCompleted) {
+            while (!deferred.isCompleted) {
                 delay(TICK)
                 elapsed += TICK
-                val level = if (useVoice && !audio.isSpeaking()) voice.level.value else 0f
-                if (level > s.micSensitivity.threshold) voiced += TICK else voiced = (voiced - TICK / 2).coerceAtLeast(0)
-                if (voiced >= VOICE_NEEDED_MS) deferred.complete(Response.VOICE)
-                _state.update { it.copy(listenProgress = elapsed / windowMs.toFloat(), voiceLevel = level) }
+                val raw = if (useVoice && !audio.isSpeaking()) voice.level.value else 0f
+                if (elapsed <= HANDOVER_MS) {
+                    // Hand-over pause: learn the room's noise level, don't react yet.
+                    noiseSum += raw; noiseSamples++
+                    _state.update { it.copy(listenProgress = 0f, voiceLevel = raw) }
+                    continue
+                }
+                val noise = if (noiseSamples > 0) noiseSum / noiseSamples else 0f
+                val threshold = maxOf(s.micSensitivity.threshold, noise * 2.2f + 0.03f)
+                val loud = raw > threshold
+                if (!heard) {
+                    if (loud) voiced += TICK else voiced = (voiced - TICK / 2).coerceAtLeast(0)
+                    if (voiced >= VOICE_NEEDED_MS) heard = true
+                } else {
+                    // The child is talking: wait until they stop (or talk for a long time).
+                    sinceFirstVoice += TICK
+                    silenceAfterVoice = if (loud) 0 else silenceAfterVoice + TICK
+                    if (silenceAfterVoice >= END_OF_SPEECH_MS || sinceFirstVoice >= MAX_UTTERANCE_MS) {
+                        deferred.complete(Response.VOICE)
+                    }
+                }
+                val turnElapsed = elapsed - HANDOVER_MS
+                _state.update { it.copy(listenProgress = (turnElapsed / windowMs.toFloat()).coerceAtMost(1f), voiceLevel = raw) }
+                if (turnElapsed >= windowMs && !heard) break
             }
         } finally {
             response = null
@@ -244,6 +279,14 @@ class PracticeEngine(
 
     private companion object {
         const val TICK = 50L
-        const val VOICE_NEEDED_MS = 250L
+        /** Quiet pause between the app's model and the child's turn. */
+        const val HANDOVER_MS = 700L
+        /** Breathing room after praise, before the next model. */
+        const val PAUSE_BETWEEN_TURNS_MS = 1200L
+        /** Sound needed before we treat it as the child talking. */
+        const val VOICE_NEEDED_MS = 300L
+        /** Silence that means the child has finished. */
+        const val END_OF_SPEECH_MS = 800L
+        const val MAX_UTTERANCE_MS = 6000L
     }
 }

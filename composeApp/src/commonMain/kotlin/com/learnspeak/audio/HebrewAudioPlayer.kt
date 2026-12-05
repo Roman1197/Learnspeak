@@ -70,10 +70,17 @@ abstract class BaseHebrewAudioPlayer : HebrewAudioPlayer {
     }
 }
 
-/** Waits (suspending) until the player is quiet, so turns never overlap. */
-suspend fun HebrewAudioPlayer.awaitQuiet(maxMillis: Long = 8000) {
-    delay(350) // give the engine a moment to start
+/**
+ * Waits (suspending) until the player has finished, so turns never overlap: first waits for the
+ * speech engine to actually start (it can take a moment), then for it to stop.
+ */
+suspend fun HebrewAudioPlayer.awaitQuiet(maxMillis: Long = 10_000, startTimeoutMillis: Long = 1_200) {
     var waited = 0L
+    while (!isSpeaking() && waited < startTimeoutMillis) {
+        delay(50)
+        waited += 50
+    }
+    waited = 0L
     while (isSpeaking() && waited < maxMillis) {
         delay(80)
         waited += 80

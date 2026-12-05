@@ -30,13 +30,13 @@ private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 enum class InputMode { VOICE_AND_TAP, TAP_ONLY }
 
 @Serializable
-enum class MicSensitivity(val threshold: Float) { LOW(0.22f), MEDIUM(0.12f), HIGH(0.06f) }
+enum class MicSensitivity(val threshold: Float) { LOW(0.25f), MEDIUM(0.15f), HIGH(0.08f) }
 
 /** Pacing and input controls for the practice loop (Parent Zone). */
 @Serializable
 data class PracticeSettings(
     /** How long the child gets to answer before a gentle cue (seconds). */
-    val listenSeconds: Int = 5,
+    val listenSeconds: Int = 8,
     /** Text-to-speech speed: 1.0 = normal. Slower is clearer for modelling. */
     val speechRate: Float = 0.75f,
     /** Pause between syllables when modelling a word beat by beat. */
