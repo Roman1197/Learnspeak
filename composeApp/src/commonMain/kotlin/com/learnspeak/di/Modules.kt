@@ -10,6 +10,9 @@ import com.learnspeak.ui.screens.NikudLabViewModel
 import com.learnspeak.ui.screens.ParentViewModel
 import com.learnspeak.ui.screens.PictureMatchViewModel
 import com.learnspeak.ui.screens.WordBuilderViewModel
+import com.learnspeak.ui.screens.SoundGarageViewModel
+import com.learnspeak.ui.screens.SayAndDriveViewModel
+import com.learnspeak.ui.screens.WhereIsItViewModel
 import com.russhwolf.settings.Settings
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
@@ -27,6 +30,9 @@ val appModule = module {
     viewModelOf(::PictureMatchViewModel)
     viewModelOf(::NikudLabViewModel)
     viewModelOf(::ParentViewModel)
+    viewModelOf(::SoundGarageViewModel)
+    viewModelOf(::SayAndDriveViewModel)
+    viewModelOf(::WhereIsItViewModel)
     viewModel { (letterId: String) -> LetterViewModel(letterId, get(), get()) }
     viewModel { (letterId: String) -> BubblePopViewModel(letterId, get(), get()) }
 }

@@ -1,7 +1,21 @@
-# LearnSpeak · לומדים עברית
+# LearnSpeak · לומדים לדבר
 
-A colorful Hebrew reading game for children ages 4–9, built with **Kotlin Multiplatform** and
+A Hebrew speech game for young children who are just starting to talk (no reading needed),
+set in a world of tractors and big vehicles. Built with **Kotlin Multiplatform** and
 **Compose Multiplatform** (Android + iOS from one codebase).
+
+## Vehicle World (main games)
+
+* 🚜🔊 **Sound Garage** — tap a vehicle or farm animal to hear its name and sound ("טְרַקְטוֹר... טוּק טוּק").
+* 🎤🚚 **Say & Drive** — the child hears a sound or first word and says it back; their voice drives the
+  truck / tractor / bus to the next stop (microphone level only — nothing is recorded). Any attempt counts.
+  A grown-up can tap 👍 instead. Packs: vehicle sounds, farm animal sounds, first words.
+* 👂🚒 **Where is it?** — listening game: "אֵיפֹה הַטְּרַקְטוֹר?" with 2, then 3 big pictures.
+
+Content lives in `data/SpeechData.kt`. Set `audioFile` on an item to use a real recording
+(for example in the therapist's own voice) instead of text-to-speech.
+
+The earlier reading games (letters, word builder, nikud) are still available under "Letters (older kids)".
 
 ## Install on an Android phone
 

@@ -38,6 +38,10 @@ import com.learnspeak.ui.components.Mascot
 import com.learnspeak.ui.navigation.AlephBetRoute
 import com.learnspeak.ui.navigation.BubblePopRoute
 import com.learnspeak.ui.navigation.HomeRoute
+import com.learnspeak.ui.navigation.ReadingHomeRoute
+import com.learnspeak.ui.navigation.SayAndDriveRoute
+import com.learnspeak.ui.navigation.SoundGarageRoute
+import com.learnspeak.ui.navigation.WhereIsItRoute
 import com.learnspeak.ui.navigation.LetterRoute
 import com.learnspeak.ui.navigation.NikudLabRoute
 import com.learnspeak.ui.navigation.ParentGateRoute
@@ -50,6 +54,10 @@ import com.learnspeak.ui.screens.AlephBetScreen
 import com.learnspeak.ui.screens.BubblePopScreen
 import com.learnspeak.ui.screens.ComingSoonScreen
 import com.learnspeak.ui.screens.HomeScreen
+import com.learnspeak.ui.screens.SayAndDriveScreen
+import com.learnspeak.ui.screens.SoundGarageScreen
+import com.learnspeak.ui.screens.VehicleHomeScreen
+import com.learnspeak.ui.screens.WhereIsItScreen
 import com.learnspeak.ui.screens.LetterScreen
 import com.learnspeak.ui.screens.NikudLabScreen
 import com.learnspeak.ui.screens.ParentGateScreen
@@ -101,8 +109,23 @@ private fun AppNavHost(nav: NavHostController, stars: Int) {
     val home: () -> Unit = { nav.popBackStack(HomeRoute, inclusive = false) }
     NavHost(nav, startDestination = HomeRoute) {
         composable<HomeRoute> {
+            VehicleHomeScreen(
+                stars = stars,
+                onSoundGarage = { nav.navigate(SoundGarageRoute) },
+                onSayAndDrive = { nav.navigate(SayAndDriveRoute) },
+                onWhereIsIt = { nav.navigate(WhereIsItRoute) },
+                onLetters = { nav.navigate(ReadingHomeRoute) },
+                onStickers = { nav.navigate(StickersRoute) },
+                onParentZone = { nav.navigate(ParentGateRoute) },
+            )
+        }
+        composable<SoundGarageRoute> { SoundGarageScreen(stars, onBack = back) }
+        composable<SayAndDriveRoute> { SayAndDriveScreen(stars, onBack = back) }
+        composable<WhereIsItRoute> { WhereIsItScreen(stars, onBack = back) }
+        composable<ReadingHomeRoute> {
             HomeScreen(
                 stars = stars,
+                onBack = back,
                 onAlephBet = { nav.navigate(AlephBetRoute) },
                 onWordBuilder = { nav.navigate(WordBuilderRoute) },
                 onPictureMatch = { nav.navigate(PictureMatchRoute) },

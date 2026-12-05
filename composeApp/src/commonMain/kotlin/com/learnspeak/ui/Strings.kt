@@ -50,6 +50,16 @@ data class Strings(
     val breakBody: String,
     val parentContinue: String,
     val ttsHint: String,
+    val vehicleWorld: String,
+    val vehicleWorldSub: String,
+    val soundGarage: String,
+    val sayAndDrive: String,
+    val whereIsIt: String,
+    val forOlderKids: String,
+    val yourTurn: String,
+    val listening: String,
+    val saidIt: String,
+    val micOff: String,
 )
 
 val HebrewStrings = Strings(
@@ -98,6 +108,16 @@ val HebrewStrings = Strings(
     breakBody = "שִׂחַקְתֶּם יָפֶה מְאוֹד. נִפָּגֵשׁ אַחַר כָּךְ!",
     parentContinue = "הוֹרֶה: לְהַמְשִׁיךְ",
     ttsHint = "אִם אֵין קוֹל: הַגְדָּרוֹת ← נְגִישׁוּת ← הֲמָרַת טֶקְסְט לְדִבּוּר ← לְהַתְקִין קוֹל בְּעִבְרִית",
+    vehicleWorld = "עוֹלַם הָרְכָבִים",
+    vehicleWorldSub = "מְדַבְּרִים וְנוֹסְעִים!",
+    soundGarage = "מוּסַךְ הַקּוֹלוֹת",
+    sayAndDrive = "אוֹמְרִים וְנוֹסְעִים",
+    whereIsIt = "אֵיפֹה זֶה?",
+    forOlderKids = "אוֹתִיּוֹת (לַגְּדוֹלִים)",
+    yourTurn = "עַכְשָׁו אַתָּה!",
+    listening = "מַקְשִׁיבִים...",
+    saidIt = "👍 אָמַר!",
+    micOff = "אֵין מִיקְרוֹפוֹן: הַמְּבֻגָּר לוֹחֵץ 👍 כְּשֶׁהַיֶּלֶד אוֹמֵר",
 )
 
 val EnglishStrings = Strings(
@@ -146,6 +166,16 @@ val EnglishStrings = Strings(
     breakBody = "You played really well. See you later!",
     parentContinue = "Parent: continue",
     ttsHint = "No voice? Settings → Accessibility → Text-to-speech → install the Hebrew voice",
+    vehicleWorld = "Vehicle World",
+    vehicleWorldSub = "Talk and drive!",
+    soundGarage = "Sound Garage",
+    sayAndDrive = "Say & Drive",
+    whereIsIt = "Where is it?",
+    forOlderKids = "Letters (older kids)",
+    yourTurn = "Your turn!",
+    listening = "Listening...",
+    saidIt = "👍 Said it!",
+    micOff = "No microphone: the grown-up taps 👍 when the child says it",
 )
 
 fun stringsFor(language: UiLanguage): Strings =

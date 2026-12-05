@@ -13,3 +13,7 @@ import kotlinx.serialization.Serializable
 @Serializable object StickersRoute
 @Serializable object ParentGateRoute
 @Serializable object ParentZoneRoute
+@Serializable object ReadingHomeRoute
+@Serializable object SoundGarageRoute
+@Serializable object SayAndDriveRoute
+@Serializable object WhereIsItRoute

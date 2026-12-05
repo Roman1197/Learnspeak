@@ -62,6 +62,9 @@ class AndroidHebrewAudioPlayer(private val context: Context) : BaseHebrewAudioPl
         }
     }
 
+    override fun isSpeaking(): Boolean =
+        (ready && tts.isSpeaking) || pending != null || runCatching { mediaPlayer?.isPlaying == true }.getOrDefault(false)
+
     override fun stop() {
         tts.stop()
         releaseMediaPlayer()

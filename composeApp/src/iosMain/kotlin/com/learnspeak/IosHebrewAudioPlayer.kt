@@ -49,6 +49,8 @@ class IosHebrewAudioPlayer : BaseHebrewAudioPlayer() {
         }
     }
 
+    override fun isSpeaking(): Boolean = synthesizer.speaking || (audioPlayer?.playing == true)
+
     override fun stop() {
         synthesizer.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
         audioPlayer?.stop()

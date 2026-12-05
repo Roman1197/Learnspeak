@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -46,6 +47,7 @@ private data class HomeTile(
 @Composable
 fun HomeScreen(
     stars: Int,
+    onBack: () -> Unit,
     onAlephBet: () -> Unit,
     onWordBuilder: () -> Unit,
     onPictureMatch: () -> Unit,
@@ -77,6 +79,10 @@ fun HomeScreen(
         ) {
             item(span = { GridItemSpan(2) }) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    BouncyCard(KidColors.Cloud, onBack, Modifier.size(56.dp), androidx.compose.foundation.shape.CircleShape) {
+                        val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+                        Text(if (rtl) "➡️" else "⬅️", fontSize = 26.sp)
+                    }
                     Mascot(size = 84)
                     Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                         Text(s.appName, style = MaterialTheme.typography.headlineMedium, color = KidColors.Ink)
@@ -102,11 +108,6 @@ fun HomeScreen(
                             }
                         }
                     }
-                }
-            }
-            item(span = { GridItemSpan(2) }) {
-                Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
-                    HoldToOpenButton(label = "${s.parentZone} · ${s.holdToOpen}", onOpen = onParentZone)
                 }
             }
         }

@@ -23,6 +23,9 @@ interface HebrewAudioPlayer {
     fun play(fallbackText: String, clipPath: String? = null)
 
     fun stop()
+
+    /** True while speech or a clip is playing (used to ignore the app's own voice on the microphone). */
+    fun isSpeaking(): Boolean
 }
 
 /** Shared logic for the platform players: loads bundled clips and handles the TTS fallback. */
